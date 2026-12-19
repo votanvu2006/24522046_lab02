@@ -80,21 +80,30 @@ export class InventoryEngine {
   }
 
   getSnapshot(): InventorySnapshot {
-    // Return a copy so consumers cannot modify internal stock.
+    this.expireReservations()
+
     return { ...this.inventory }
   }
 
   getReservation(id: string): Reservation | undefined {
+    this.expireReservations()
+
     const reservation = this.reservations.get(id)
 
     return reservation ? { ...reservation } : undefined
   }
 
   getReservations(): Reservation[] {
+    this.expireReservations()
+
     return Array.from(
       this.reservations.values(),
       (reservation) => ({ ...reservation }),
     )
+  }
+
+  expireReservations(): number {
+    return this.expireAt(this.readTime())
   }
 
   reserve(request: ReserveRequest): InventoryResult {
@@ -111,13 +120,10 @@ export class InventoryEngine {
       )
     }
 
-    const currentTime = this.now()
+    const currentTime = this.readTime()
 
-    if (!Number.isSafeInteger(currentTime)) {
-      throw new RangeError(
-        'The clock must return a safe integer timestamp.',
-      )
-    }
+    // Release expired stock before checking the caller's version.
+    this.expireAt(currentTime)
 
     if (currentTime >= this.saleEndsAt) {
       return failure(
@@ -164,7 +170,7 @@ export class InventoryEngine {
         ),
     }
 
-    // No asynchronous boundary between version validation and commit.
+    // No asynchronous boundary between validation and commit.
     this.reservations.set(id, reservation)
 
     this.inventory = {
@@ -174,10 +180,141 @@ export class InventoryEngine {
       version: this.inventory.version + 1,
     }
 
+    return this.success(reservation)
+  }
+
+  checkout(reservationId: string): InventoryResult {
+    this.expireAt(this.readTime())
+
+    const reservation = this.reservations.get(reservationId)
+
+    if (!reservation) {
+      return failure(
+        'RESERVATION_NOT_FOUND',
+        'The reservation does not exist.',
+      )
+    }
+
+    if (reservation.status === 'expired') {
+      return failure(
+        'RESERVATION_EXPIRED',
+        'The reservation has expired. Reserve stock again.',
+      )
+    }
+
+    if (reservation.status !== 'reserved') {
+      return failure(
+        'INVALID_TRANSITION',
+        'Only an active reservation can be checked out.',
+      )
+    }
+
+    const completed: Reservation = {
+      ...reservation,
+      status: 'checked-out',
+    }
+
+    this.reservations.set(reservationId, completed)
+
+    this.inventory = {
+      ...this.inventory,
+      reserved: this.inventory.reserved - reservation.quantity,
+      sold: this.inventory.sold + reservation.quantity,
+      version: this.inventory.version + 1,
+    }
+
+    return this.success(completed)
+  }
+
+  cancel(reservationId: string): InventoryResult {
+    this.expireAt(this.readTime())
+
+    const reservation = this.reservations.get(reservationId)
+
+    if (!reservation) {
+      return failure(
+        'RESERVATION_NOT_FOUND',
+        'The reservation does not exist.',
+      )
+    }
+
+    if (reservation.status === 'expired') {
+      return failure(
+        'RESERVATION_EXPIRED',
+        'The reservation has already expired.',
+      )
+    }
+
+    if (reservation.status !== 'reserved') {
+      return failure(
+        'INVALID_TRANSITION',
+        'Only an active reservation can be cancelled.',
+      )
+    }
+
+    const cancelled: Reservation = {
+      ...reservation,
+      status: 'cancelled',
+    }
+
+    this.reservations.set(reservationId, cancelled)
+
+    this.inventory = {
+      ...this.inventory,
+      available: this.inventory.available + reservation.quantity,
+      reserved: this.inventory.reserved - reservation.quantity,
+      version: this.inventory.version + 1,
+    }
+
+    return this.success(cancelled)
+  }
+
+  private readTime(): number {
+    const currentTime = this.now()
+
+    if (!Number.isSafeInteger(currentTime)) {
+      throw new RangeError(
+        'The clock must return a safe integer timestamp.',
+      )
+    }
+
+    return currentTime
+  }
+
+  private expireAt(currentTime: number): number {
+    let expiredCount = 0
+
+    for (const [id, reservation] of this.reservations) {
+      if (
+        reservation.status !== 'reserved' ||
+        currentTime < reservation.expiresAt
+      ) {
+        continue
+      }
+
+      this.reservations.set(id, {
+        ...reservation,
+        status: 'expired',
+      })
+
+      this.inventory = {
+        ...this.inventory,
+        available: this.inventory.available + reservation.quantity,
+        reserved: this.inventory.reserved - reservation.quantity,
+        version: this.inventory.version + 1,
+      }
+
+      expiredCount += 1
+    }
+
+    return expiredCount
+  }
+
+  private success(reservation: Reservation): InventoryResult {
     return {
       ok: true,
       reservation: { ...reservation },
-      inventory: this.getSnapshot(),
+      inventory: { ...this.inventory },
     }
   }
 }
