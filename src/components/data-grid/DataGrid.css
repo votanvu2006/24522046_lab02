@@ -1,0 +1,149 @@
+.data-grid-panel {
+  min-width: 0;
+}
+
+.data-grid-toolbar {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin-top: 1.5rem;
+}
+
+.data-grid-toolbar label {
+  font-weight: 700;
+}
+
+.data-grid-toolbar input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #627089;
+  border-radius: 0.375rem;
+  color: #172033;
+  background-color: #ffffff;
+}
+
+.data-grid-toolbar input::placeholder {
+  color: #465269;
+}
+
+.data-grid-summary,
+.data-grid-instructions {
+  color: #465269;
+}
+
+.data-grid-container {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.data-grid {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+}
+
+.data-grid caption {
+  padding: 1rem;
+  color: #172033;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.data-grid th,
+.data-grid td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid #c8d0de;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-grid th {
+  color: #172033;
+  background-color: #e8edf5;
+}
+
+.data-grid tbody tr:hover {
+  background-color: #f3f5f9;
+}
+
+.data-grid tbody tr[aria-selected='true'] {
+  color: #172033;
+  background-color: #dce9ff;
+}
+
+.data-grid td:focus-visible,
+.data-grid th:focus-visible {
+  position: relative;
+  outline: 3px solid #1746a2;
+  outline-offset: -3px;
+}
+
+.data-grid-sort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  width: 100%;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
+  color: inherit;
+  background-color: transparent;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.data-grid-sort:hover {
+  background-color: #d6deeb;
+}
+
+.data-grid-sort:focus-visible {
+  outline-offset: -3px;
+}
+
+.data-grid-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.data-grid-pagination button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #1746a2;
+  border-radius: 0.375rem;
+  color: #1746a2;
+  background-color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.data-grid-pagination button:hover:not(:disabled) {
+  background-color: #e8edf5;
+}
+
+.data-grid-pagination button:disabled {
+  border-color: #c8d0de;
+  color: #465269;
+  background-color: #e8edf5;
+  cursor: default;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
