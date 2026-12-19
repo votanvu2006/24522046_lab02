@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react'
 import type { DataGridProps } from './data-grid-contract'
 import './DataGrid.css'
 
+type RowId = string | number
 type SortDirection = 'ascending' | 'descending'
 
 interface SortState<T> {
@@ -34,6 +35,7 @@ export function DataGrid<T>({
   columns,
   ariaLabel,
   onRowSelect,
+  getRowId,
 }: DataGridProps<T>) {
   const filterId = useId()
   const instructionsId = useId()
@@ -45,17 +47,18 @@ export function DataGrid<T>({
     row: 0,
     column: 0,
   })
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const [selectedId, setSelectedId] = useState<RowId | null>(null)
   const [selectionMessage, setSelectionMessage] = useState('')
 
   const normalizedQuery = query.trim().toLocaleLowerCase('en')
 
-  // Keep the original position while filtering and sorting.
-  // This identifies records within the current fixed demonstration dataset.
+  // Supply getRowId when records can be reordered, added, or removed.
+  // The index fallback supports fixed datasets without changing the
+  // required homework contract.
   const filteredRows = data
     .map((item, sourceIndex) => ({
       item,
-      sourceIndex,
+      id: getRowId ? getRowId(item) : sourceIndex,
     }))
     .filter(({ item }) =>
       columns.some((column) =>
@@ -65,7 +68,6 @@ export function DataGrid<T>({
       ),
     )
 
-  // Sort a copy so the input data is never mutated.
   const sortedRows = [...filteredRows]
 
   if (sort) {
@@ -82,11 +84,7 @@ export function DataGrid<T>({
   const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const startIndex = (currentPage - 1) * PAGE_SIZE
-
-  const visibleRows = sortedRows.slice(
-    startIndex,
-    startIndex + PAGE_SIZE,
-  )
+  const visibleRows = sortedRows.slice(startIndex, startIndex + PAGE_SIZE)
 
   const firstRow = totalRows === 0 ? 0 : startIndex + 1
   const lastRow = Math.min(startIndex + PAGE_SIZE, totalRows)
@@ -113,23 +111,17 @@ export function DataGrid<T>({
     setPage(1)
   }
 
-  function selectRow(
-    item: T,
-    sourceIndex: number,
-    toggle: boolean,
-  ) {
-    const shouldDeselect = toggle && selectedIndex === sourceIndex
+  function selectRow(item: T, id: RowId, toggle: boolean) {
+    const shouldDeselect = toggle && selectedId === id
 
-    setSelectedIndex(shouldDeselect ? null : sourceIndex)
+    setSelectedId(shouldDeselect ? null : id)
 
     const label = columns
       .map((column) => String(item[column.accessorKey] ?? ''))
       .join(', ')
 
     setSelectionMessage(
-      shouldDeselect
-        ? `Deselected: ${label}.`
-        : `Selected: ${label}.`,
+      shouldDeselect ? `Deselected: ${label}.` : `Selected: ${label}.`,
     )
 
     if (!shouldDeselect) {
@@ -137,14 +129,10 @@ export function DataGrid<T>({
     }
   }
 
-  function handleGridKeyDown(
-    event: KeyboardEvent<HTMLTableElement>,
-  ) {
+  function handleGridKeyDown(event: KeyboardEvent<HTMLTableElement>) {
     if (!(event.target instanceof HTMLElement)) return
 
-    const current = event.target.closest<HTMLElement>(
-      '[data-grid-row]',
-    )
+    const current = event.target.closest<HTMLElement>('[data-grid-row]')
 
     if (!current || !event.currentTarget.contains(current)) return
     if (event.altKey || event.metaKey || event.shiftKey) return
@@ -176,39 +164,24 @@ export function DataGrid<T>({
 
       case 'Home':
         nextColumn = 0
-
-        if (event.ctrlKey) {
-          nextRow = 0
-        }
-
+        if (event.ctrlKey) nextRow = 0
         break
 
       case 'End':
         nextColumn = lastGridColumn
-
-        if (event.ctrlKey) {
-          nextRow = lastGridRow
-        }
-
+        if (event.ctrlKey) nextRow = lastGridRow
         break
 
       case 'Enter':
       case ' ': {
-        // Let header buttons retain native Enter/Space activation.
+        // Header buttons retain native Enter/Space activation.
         if (row === 0 || event.ctrlKey) return
 
         const record = visibleRows[row - 1]
-
         if (!record) return
 
         event.preventDefault()
-
-        selectRow(
-          record.item,
-          record.sourceIndex,
-          event.key === ' ',
-        )
-
+        selectRow(record.item, record.id, event.key === ' ')
         return
       }
 
@@ -218,10 +191,9 @@ export function DataGrid<T>({
 
     event.preventDefault()
 
-    const target =
-      event.currentTarget.querySelector<HTMLElement>(
-        `[data-grid-row="${nextRow}"][data-grid-column="${nextColumn}"]`,
-      )
+    const target = event.currentTarget.querySelector<HTMLElement>(
+      `[data-grid-row="${nextRow}"][data-grid-column="${nextColumn}"]`,
+    )
 
     target?.focus()
   }
@@ -229,9 +201,7 @@ export function DataGrid<T>({
   return (
     <div className="data-grid-panel">
       <div className="data-grid-toolbar">
-        <label htmlFor={filterId}>
-          Filter records
-        </label>
+        <label htmlFor={filterId}>Filter records</label>
 
         <input
           id={filterId}
@@ -249,13 +219,9 @@ export function DataGrid<T>({
         Showing {firstRow}–{lastRow} of {totalRows} records.
       </p>
 
-      <p
-        id={instructionsId}
-        className="data-grid-instructions"
-      >
-        Use arrow keys to move between cells. Press Enter to select
-        a row, or Space to select or deselect it. Header buttons
-        sort columns.
+      <p id={instructionsId} className="data-grid-instructions">
+        Use arrow keys to move between cells. Press Enter to select a row,
+        or Space to select or deselect it. Header buttons sort columns.
       </p>
 
       <p className="sr-only" role="status">
@@ -272,10 +238,7 @@ export function DataGrid<T>({
           onFocusCapture={(event) => {
             if (!(event.target instanceof HTMLElement)) return
 
-            const cell = event.target.closest<HTMLElement>(
-              '[data-grid-row]',
-            )
-
+            const cell = event.target.closest<HTMLElement>('[data-grid-row]')
             if (!cell) return
 
             setActiveCell({
@@ -305,13 +268,9 @@ export function DataGrid<T>({
                         ? undefined
                         : cellTabIndex(0, columnIndex)
                     }
-                    data-grid-row={
-                      column.sortable ? undefined : 0
-                    }
+                    data-grid-row={column.sortable ? undefined : 0}
                     data-grid-column={
-                      column.sortable
-                        ? undefined
-                        : columnIndex
+                      column.sortable ? undefined : columnIndex
                     }
                   >
                     {column.sortable ? (
@@ -321,12 +280,9 @@ export function DataGrid<T>({
                         tabIndex={cellTabIndex(0, columnIndex)}
                         data-grid-row={0}
                         data-grid-column={columnIndex}
-                        onClick={() =>
-                          handleSort(column.accessorKey)
-                        }
+                        onClick={() => handleSort(column.accessorKey)}
                       >
                         {column.header}
-
                         <span aria-hidden="true">
                           {direction === 'ascending'
                             ? ' ↑'
@@ -347,52 +303,34 @@ export function DataGrid<T>({
           <tbody role="rowgroup">
             {visibleRows.length === 0 ? (
               <tr role="row">
-                <td
-                  role="gridcell"
-                  colSpan={columns.length}
-                >
+                <td role="gridcell" colSpan={columns.length}>
                   No records match your search. Try another keyword.
                 </td>
               </tr>
             ) : (
-              visibleRows.map(
-                ({ item, sourceIndex }, rowIndex) => (
-                  <tr
-                    key={sourceIndex}
-                    role="row"
-                    aria-selected={
-                      selectedIndex === sourceIndex
-                    }
-                  >
-                    {columns.map(
-                      (column, columnIndex) => (
-                        <td
-                          key={String(column.accessorKey)}
-                          role="gridcell"
-                          tabIndex={cellTabIndex(
-                            rowIndex + 1,
-                            columnIndex,
-                          )}
-                          data-grid-row={rowIndex + 1}
-                          data-grid-column={columnIndex}
-                          onClick={(event) => {
-                            event.currentTarget.focus()
-                            selectRow(
-                              item,
-                              sourceIndex,
-                              true,
-                            )
-                          }}
-                        >
-                          {String(
-                            item[column.accessorKey] ?? '',
-                          )}
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                ),
-              )
+              visibleRows.map(({ item, id }, rowIndex) => (
+                <tr
+                  key={id}
+                  role="row"
+                  aria-selected={selectedId === id}
+                >
+                  {columns.map((column, columnIndex) => (
+                    <td
+                      key={String(column.accessorKey)}
+                      role="gridcell"
+                      tabIndex={cellTabIndex(rowIndex + 1, columnIndex)}
+                      data-grid-row={rowIndex + 1}
+                      data-grid-column={columnIndex}
+                      onClick={(event) => {
+                        event.currentTarget.focus()
+                        selectRow(item, id, true)
+                      }}
+                    >
+                      {String(item[column.accessorKey] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              ))
             )}
           </tbody>
         </table>
