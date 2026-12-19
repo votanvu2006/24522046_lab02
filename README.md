@@ -5,6 +5,7 @@ an accessible data grid, a FIFO audio preparation engine, and a flash-sale
 inventory simulation.
 
 **Student ID:** 24522046
+**Name:** Võ Tấn Vũ
 
 ## Homework overview
 
