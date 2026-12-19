@@ -1,0 +1,201 @@
+.flash-sale-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.flash-sale-heading h2 {
+  margin-bottom: 0.5rem;
+}
+
+.flash-sale-page button {
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border: 1px solid #1746a2;
+  border-radius: 0.375rem;
+  color: #1746a2;
+  background-color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flash-sale-page button:hover:not(:disabled) {
+  background-color: #e8edf5;
+}
+
+.flash-sale-page button:disabled {
+  border-color: #c8d0de;
+  color: #465269;
+  background-color: #e8edf5;
+  cursor: default;
+}
+
+.sale-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  color: #ffffff;
+  background-color: #1746a2;
+}
+
+.sale-countdown strong {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sale-product {
+  padding: 1.25rem;
+  border: 1px solid #c8d0de;
+  border-radius: 0.5rem;
+}
+
+.sale-product h3 {
+  margin-top: 0;
+}
+
+.sale-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sale-price del {
+  color: #465269;
+}
+
+.sale-price strong {
+  color: #9b1c1c;
+  font-size: 1.75rem;
+}
+
+.inventory-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 1rem;
+}
+
+.inventory-summary div {
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background-color: #e8edf5;
+}
+
+.inventory-summary dt {
+  color: #465269;
+}
+
+.inventory-summary dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventory-invariant,
+.sale-scope {
+  color: #465269;
+}
+
+.reservation-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.reservation-form > div {
+  display: grid;
+  gap: 0.5rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.reservation-form label {
+  font-weight: 700;
+}
+
+.reservation-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem;
+  border: 1px solid #627089;
+  border-radius: 0.375rem;
+  color: #172033;
+  background-color: #ffffff;
+}
+
+.sale-message {
+  padding: 1rem;
+  border-left: 4px solid #1746a2;
+  background-color: #e8edf5;
+  overflow-wrap: anywhere;
+}
+
+.reservation-list {
+  padding-left: 1.5rem;
+}
+
+.reservation-card {
+  padding: 1rem;
+  border-bottom: 1px solid #c8d0de;
+}
+
+.reservation-details {
+  display: grid;
+  gap: 0.375rem;
+  overflow-wrap: anywhere;
+}
+
+.reservation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.purchase-simulator {
+  margin-block: 2rem;
+  padding: 1.25rem;
+  border: 1px solid #c8d0de;
+  border-radius: 0.5rem;
+}
+
+.purchase-simulator h3 {
+  margin-top: 0;
+}
+
+.simulation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.simulation-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.simulation-results div {
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background-color: #e8edf5;
+}
+
+.simulation-results dt {
+  color: #465269;
+}
+
+.simulation-results dd {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

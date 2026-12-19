@@ -3,10 +3,34 @@ import { DataGrid } from './components/data-grid/DataGrid'
 import { employeeColumns, employees } from './data/employees'
 import type { Employee } from './data/employees'
 import { AudioQueuePage } from './features/audio-queue/AudioQueuePage'
+import { FlashSalePage } from './features/flash-sale/FlashSalePage'
 import './App.css'
 
+type Homework = 1 | 2 | 3
+
+const homeworkDetails: Record<
+  Homework,
+  { title: string; description: string }
+> = {
+  1: {
+    title: 'Enterprise Data Grid',
+    description:
+      'A React and TypeScript data grid built for accessible data exploration.',
+  },
+  2: {
+    title: 'FIFO Audio Visualizer',
+    description:
+      'Audio preparation, cancellation, and playback with Web Audio API.',
+  },
+  3: {
+    title: 'Flash Sale Engine',
+    description:
+      'Deadline-based countdown and versioned inventory reservations.',
+  },
+}
+
 function App() {
-  const [homework, setHomework] = useState<1 | 2>(1)
+  const [homework, setHomework] = useState<Homework>(1)
   const [lastSelectedEmployee, setLastSelectedEmployee] =
     useState<Employee | null>(null)
 
@@ -14,39 +38,26 @@ function App() {
     <main className="app">
       <header className="page-header">
         <p className="eyebrow">LAB 02 · HOMEWORK {homework}</p>
-
-        <h1>
-          {homework === 1
-            ? 'Enterprise Data Grid'
-            : 'FIFO Audio Visualizer'}
-        </h1>
-
+        <h1>{homeworkDetails[homework].title}</h1>
         <p className="page-description">
-          {homework === 1
-            ? 'A React and TypeScript data grid built for accessible data exploration.'
-            : 'Audio preparation, cancellation, and playback with Web Audio API.'}
+          {homeworkDetails[homework].description}
         </p>
       </header>
 
       <nav className="homework-navigation" aria-label="Homework selection">
-        <button
-          type="button"
-          aria-pressed={homework === 1}
-          onClick={() => setHomework(1)}
-        >
-          Homework 1
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={homework === 2}
-          onClick={() => setHomework(2)}
-        >
-          Homework 2
-        </button>
+        {([1, 2, 3] as const).map((number) => (
+          <button
+            key={number}
+            type="button"
+            aria-pressed={homework === number}
+            onClick={() => setHomework(number)}
+          >
+            Homework {number}
+          </button>
+        ))}
       </nav>
 
-      {homework === 1 ? (
+      {homework === 1 && (
         <section className="overview" aria-labelledby="directory-title">
           <h2 id="directory-title">Employee directory</h2>
           <p>Explore fictional employee records across departments.</p>
@@ -81,9 +92,11 @@ function App() {
             )}
           </section>
         </section>
-      ) : (
-        <AudioQueuePage />
       )}
+
+      {homework === 2 && <AudioQueuePage />}
+
+      {homework === 3 && <FlashSalePage />}
     </main>
   )
 }
