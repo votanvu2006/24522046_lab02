@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { createAntiDriftTimer } from './anti-drift-timer'
 import { InventoryEngine } from './inventory-engine'
+import { PurchaseSimulator } from './PurchaseSimulator'
 import {
   flashSaleProduct,
   RESERVATION_TTL_MS,
@@ -56,7 +57,9 @@ const statusLabels: Record<Reservation['status'], string> = {
 }
 
 function formatCountdown(milliseconds: number): string {
-  const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000)
+  const totalSeconds = Math.ceil(
+    Math.max(0, milliseconds) / 1000,
+  )
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
 
@@ -68,12 +71,17 @@ export function FlashSalePage() {
   const quantityId = useId()
 
   const [session, setSession] = useState(createSession)
+
   const [view, setView] = useState<SaleView>(
     () => session.initialView,
   )
-  const [remainingMs, setRemainingMs] = useState(SALE_DURATION_MS)
+
+  const [remainingMs, setRemainingMs] =
+    useState(SALE_DURATION_MS)
+
   const [customer, setCustomer] = useState('customer-001')
   const [quantity, setQuantity] = useState('1')
+
   const [message, setMessage] = useState(
     'The demo sale is open. Reserve stock before checkout.',
   )
@@ -85,7 +93,7 @@ export function FlashSalePage() {
     const stop = createAntiDriftTimer(
       Math.max(0, session.deadline - Date.now()),
       (remaining) => {
-        // Publish UI updates at most about ten times per second.
+        // Limit React UI updates to about ten per second.
         const bucket = Math.ceil(remaining / 100)
 
         if (bucket === lastBucket) return
@@ -93,7 +101,7 @@ export function FlashSalePage() {
         lastBucket = bucket
         setRemainingMs(remaining)
 
-        // Reading the engine also expires overdue reservations.
+        // Reading inventory also expires overdue reservations.
         const inventory = session.engine.getSnapshot()
 
         if (inventory.version !== lastVersion) {
@@ -149,7 +157,10 @@ export function FlashSalePage() {
     setSession(nextSession)
     setView(nextSession.initialView)
     setRemainingMs(SALE_DURATION_MS)
-    setMessage('A new demo sale has started. Previous reservations were cleared.')
+
+    setMessage(
+      'A new demo sale has started. Previous reservations were cleared.',
+    )
   }
 
   const saleEnded = remainingMs === 0
@@ -162,9 +173,13 @@ export function FlashSalePage() {
     >
       <div className="flash-sale-heading">
         <div>
-          <h2 id="flash-sale-title">Vietnam mega-sale simulation</h2>
+          <h2 id="flash-sale-title">
+            Vietnam mega-sale simulation
+          </h2>
+
           <p>
-            Reserve limited stock, then checkout before the hold expires.
+            Reserve limited stock, then checkout before the hold
+            expires.
           </p>
         </div>
 
@@ -174,25 +189,42 @@ export function FlashSalePage() {
       </div>
 
       <div className="sale-countdown">
-        <span>{saleEnded ? 'Sale ended' : 'Sale ends in'}</span>
+        <span>
+          {saleEnded ? 'Sale ended' : 'Sale ends in'}
+        </span>
 
-        <strong role="timer" aria-label="Time remaining in the flash sale">
+        <strong
+          role="timer"
+          aria-label="Time remaining in the flash sale"
+        >
           {formatCountdown(remainingMs)}
         </strong>
       </div>
 
-      <article className="sale-product" aria-labelledby="product-title">
+      <article
+        className="sale-product"
+        aria-labelledby="product-title"
+      >
         <h3 id="product-title">{flashSaleProduct.name}</h3>
 
         <p className="sale-price">
           <span className="sr-only">Original price: </span>
-          <del>{currency.format(flashSaleProduct.originalPriceVnd)}</del>
+
+          <del>
+            {currency.format(flashSaleProduct.originalPriceVnd)}
+          </del>
 
           <span className="sr-only">Sale price: </span>
-          <strong>{currency.format(flashSaleProduct.salePriceVnd)}</strong>
+
+          <strong>
+            {currency.format(flashSaleProduct.salePriceVnd)}
+          </strong>
         </p>
 
-        <p>Fictional product and prices for this homework demonstration.</p>
+        <p>
+          Fictional product and prices for this homework
+          demonstration.
+        </p>
 
         <dl className="inventory-summary">
           <div>
@@ -218,8 +250,9 @@ export function FlashSalePage() {
 
         <p className="inventory-invariant">
           Stock balance: {view.inventory.available} available +{' '}
-          {view.inventory.reserved} reserved + {view.inventory.sold} sold
-          {' '}= {view.inventory.totalStock} total
+          {view.inventory.reserved} reserved +{' '}
+          {view.inventory.sold} sold ={' '}
+          {view.inventory.totalStock} total
         </p>
       </article>
 
@@ -232,17 +265,21 @@ export function FlashSalePage() {
       >
         <div>
           <label htmlFor={customerId}>Customer ID</label>
+
           <input
             id={customerId}
             value={customer}
             required
             maxLength={80}
-            onChange={(event) => setCustomer(event.target.value)}
+            onChange={(event) => {
+              setCustomer(event.target.value)
+            }}
           />
         </div>
 
         <div>
           <label htmlFor={quantityId}>Quantity</label>
+
           <input
             id={quantityId}
             type="number"
@@ -251,27 +288,37 @@ export function FlashSalePage() {
             step={1}
             required
             value={quantity}
-            onChange={(event) => setQuantity(event.target.value)}
+            onChange={(event) => {
+              setQuantity(event.target.value)
+            }}
           />
         </div>
 
         <button
           type="submit"
-          disabled={saleEnded || view.inventory.available === 0}
+          disabled={
+            saleEnded || view.inventory.available === 0
+          }
         >
           Reserve stock
         </button>
       </form>
 
       <p>
-        Holds last up to {RESERVATION_TTL_MS / 1000} seconds and never
-        extend beyond the end of the sale. Checkout is simulated;
-        no payment is processed.
+        Holds last up to {RESERVATION_TTL_MS / 1000} seconds
+        and never extend beyond the end of the sale. Checkout is
+        simulated; no payment is processed.
       </p>
 
       <p className="sale-message" role="status">
         {message}
       </p>
+
+      <PurchaseSimulator
+        key={session.deadline}
+        engine={session.engine}
+        onInventoryChange={refreshView}
+      />
 
       <section aria-labelledby="reservation-title">
         <h3 id="reservation-title">Reservations</h3>
@@ -281,13 +328,26 @@ export function FlashSalePage() {
         ) : (
           <ol className="reservation-list">
             {view.reservations.map((reservation) => (
-              <li key={reservation.id} className="reservation-card">
+              <li
+                key={reservation.id}
+                className="reservation-card"
+              >
                 <div className="reservation-details">
-                  <strong>{reservation.customerId}</strong>
-                  <span>Reservation: {reservation.id}</span>
-                  <span>Quantity: {reservation.quantity}</span>
+                  <strong>
+                    {reservation.customerId}
+                  </strong>
+
                   <span>
-                    Status: {statusLabels[reservation.status]}
+                    Reservation: {reservation.id}
+                  </span>
+
+                  <span>
+                    Quantity: {reservation.quantity}
+                  </span>
+
+                  <span>
+                    Status:{' '}
+                    {statusLabels[reservation.status]}
                   </span>
 
                   {reservation.status === 'reserved' && (
@@ -307,7 +367,9 @@ export function FlashSalePage() {
                       aria-label={`Checkout reservation ${reservation.id}`}
                       onClick={() => {
                         showResult(
-                          session.engine.checkout(reservation.id),
+                          session.engine.checkout(
+                            reservation.id,
+                          ),
                           'Checkout completed. Reserved stock moved to sold.',
                         )
                       }}
@@ -320,7 +382,9 @@ export function FlashSalePage() {
                       aria-label={`Cancel reservation ${reservation.id}`}
                       onClick={() => {
                         showResult(
-                          session.engine.cancel(reservation.id),
+                          session.engine.cancel(
+                            reservation.id,
+                          ),
                           'Reservation cancelled. Stock returned to available.',
                         )
                       }}
@@ -336,9 +400,9 @@ export function FlashSalePage() {
       </section>
 
       <p className="sale-scope">
-        This simulation coordinates requests within one browser instance.
-        Shared inventory across real customers requires server-side
-        concurrency control.
+        This simulation coordinates requests within one browser
+        instance. Shared inventory across real customers requires
+        server-side concurrency control.
       </p>
     </section>
   )

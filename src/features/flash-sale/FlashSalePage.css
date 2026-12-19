@@ -160,3 +160,42 @@
   gap: 0.75rem;
   margin-top: 1rem;
 }
+
+.purchase-simulator {
+  margin-block: 2rem;
+  padding: 1.25rem;
+  border: 1px solid #c8d0de;
+  border-radius: 0.5rem;
+}
+
+.purchase-simulator h3 {
+  margin-top: 0;
+}
+
+.simulation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.simulation-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.simulation-results div {
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background-color: #e8edf5;
+}
+
+.simulation-results dt {
+  color: #465269;
+}
+
+.simulation-results dd {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
