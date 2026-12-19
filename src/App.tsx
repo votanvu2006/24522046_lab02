@@ -1,3 +1,5 @@
+import { DataGrid } from './components/data-grid/DataGrid'
+import { employeeColumns, employees } from './data/employees'
 import './App.css'
 
 function App() {
@@ -11,16 +13,15 @@ function App() {
         </p>
       </header>
 
-      <section className="overview" aria-labelledby="overview-title">
-        <h2 id="overview-title">Project overview</h2>
-        <p>
-          This homework focuses on sorting, filtering, pagination, and keyboard
-          navigation using semantic HTML and accessible interactions.
-        </p>
-        <p>
-          Accessibility target: WCAG 2.2 Level AA, supported by automated checks
-          and manual testing.
-        </p>
+      <section className="overview" aria-labelledby="directory-title">
+        <h2 id="directory-title">Employee directory</h2>
+        <p>Explore fictional employee records across departments.</p>
+
+        <DataGrid
+          data={employees}
+          columns={employeeColumns}
+          ariaLabel="Employee records"
+        />
       </section>
     </main>
   )

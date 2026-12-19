@@ -1,0 +1,35 @@
+.data-grid-container {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.data-grid {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+}
+
+.data-grid caption {
+  padding: 1rem;
+  color: #172033;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.data-grid th,
+.data-grid td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid #c8d0de;
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-grid th {
+  color: #172033;
+  background-color: #e8edf5;
+}
+
+.data-grid tbody tr:hover {
+  background-color: #f3f5f9;
+}
