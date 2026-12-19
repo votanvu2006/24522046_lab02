@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { AudioTaskQueue } from './audio-queue-controller'
 import { AudioPlayer } from './audio-player'
+import type { FrequencyBins } from './audio-player'
+import { AudioVisualizer } from './AudioVisualizer'
 import './AudioQueuePage.css'
 
 type TrackStatus = 'preparing' | 'ready' | 'cancelled' | 'error'
@@ -31,7 +33,9 @@ const statusLabels: Record<TrackStatus, string> = {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'An unexpected error occurred.'
+  return error instanceof Error
+    ? error.message
+    : 'An unexpected error occurred.'
 }
 
 function formatDuration(seconds: number): string {
@@ -44,11 +48,19 @@ function formatDuration(seconds: number): string {
 export function AudioQueuePage() {
   const inputId = useId()
   const hintId = useId()
+  const binsId = useId()
 
   const sessionRef = useRef<AudioSession | null>(null)
+
   const [tracks, setTracks] = useState<Track[]>([])
   const [playingId, setPlayingId] = useState<string | null>(null)
-  const [message, setMessage] = useState('Choose audio files to get started.')
+  const [message, setMessage] = useState(
+    'Choose audio files to get started.',
+  )
+  const [frequencyBins, setFrequencyBins] =
+    useState<FrequencyBins>(256)
+  const [analyser, setAnalyser] =
+    useState<AnalyserNode | null>(null)
 
   useEffect(() => {
     return () => {
@@ -70,8 +82,9 @@ export function AudioQueuePage() {
   function getSession(): AudioSession {
     if (sessionRef.current) return sessionRef.current
 
-    // Created from the file-selection interaction, not during render.
+    // Create audio resources from a user interaction.
     const player = new AudioPlayer()
+    player.setFrequencyBins(frequencyBins)
 
     const session: AudioSession = {
       player,
@@ -81,6 +94,8 @@ export function AudioQueuePage() {
     }
 
     sessionRef.current = session
+    setAnalyser(player.analyser)
+
     return session
   }
 
@@ -96,7 +111,9 @@ export function AudioQueuePage() {
     if (files.length === 0) return
 
     if (tracks.length + files.length > MAX_TRACKS) {
-      setMessage(`Keep at most ${MAX_TRACKS} tracks. Clear the queue first.`)
+      setMessage(
+        `Keep at most ${MAX_TRACKS} tracks. Clear the queue first.`,
+      )
       return
     }
 
@@ -128,7 +145,9 @@ export function AudioQueuePage() {
       })),
     ])
 
-    setMessage(`Added ${files.length} track(s) in selection order.`)
+    setMessage(
+      `Added ${files.length} track(s) in selection order.`,
+    )
 
     for (const { file, id } of additions) {
       const controller = new AbortController()
@@ -158,11 +177,14 @@ export function AudioQueuePage() {
 
           const cancelled =
             controller.signal.aborted ||
-            (error instanceof Error && error.name === 'AbortError')
+            (error instanceof Error &&
+              error.name === 'AbortError')
 
           updateTrack(id, {
             status: cancelled ? 'cancelled' : 'error',
-            error: cancelled ? undefined : errorMessage(error),
+            error: cancelled
+              ? undefined
+              : errorMessage(error),
           })
         })
         .finally(() => {
@@ -207,6 +229,7 @@ export function AudioQueuePage() {
 
   function cancelAll() {
     const session = sessionRef.current
+
     if (!session) return
 
     for (const controller of session.controllers.values()) {
@@ -214,7 +237,10 @@ export function AudioQueuePage() {
     }
 
     session.queue.cancelAll()
-    setMessage('Cancelled pending preparation. Ready tracks remain available.')
+
+    setMessage(
+      'Cancelled pending preparation. Ready tracks remain available.',
+    )
   }
 
   function clearTracks() {
@@ -237,12 +263,15 @@ export function AudioQueuePage() {
   }
 
   return (
-    <section className="overview audio-page" aria-labelledby="audio-title">
+    <section
+      className="overview audio-page"
+      aria-labelledby="audio-title"
+    >
       <h2 id="audio-title">FIFO audio queue</h2>
 
       <p>
-        Add several audio files. Downloads and decoding run one at a time
-        in FIFO order. Play any track after it becomes ready.
+        Add several audio files. Downloads and decoding run one at
+        a time in FIFO order. Play any track after it becomes ready.
       </p>
 
       <div className="audio-file-picker">
@@ -255,16 +284,38 @@ export function AudioQueuePage() {
           multiple
           aria-describedby={hintId}
           onChange={(event) => {
-            const files = Array.from(event.currentTarget.files ?? [])
+            const files = Array.from(
+              event.currentTarget.files ?? [],
+            )
+
             event.currentTarget.value = ''
             addFiles(files)
           }}
         />
 
         <p id={hintId}>
-          Up to {MAX_TRACKS} tracks, 10 MB per file. Use short audio clips
-          for this demonstration.
+          Up to {MAX_TRACKS} tracks, 10 MB per file. Use short audio
+          clips for this demonstration.
         </p>
+      </div>
+
+      <div className="audio-bin-control">
+        <label htmlFor={binsId}>Frequency bins</label>
+
+        <select
+          id={binsId}
+          value={frequencyBins}
+          onChange={(event) => {
+            const bins: FrequencyBins =
+              event.target.value === '512' ? 512 : 256
+
+            sessionRef.current?.player.setFrequencyBins(bins)
+            setFrequencyBins(bins)
+          }}
+        >
+          <option value={256}>256 bins · FFT size 512</option>
+          <option value={512}>512 bins · FFT size 1024</option>
+        </select>
       </div>
 
       <div className="audio-actions">
@@ -279,7 +330,11 @@ export function AudioQueuePage() {
         <button
           type="button"
           onClick={cancelAll}
-          disabled={!tracks.some((track) => track.status === 'preparing')}
+          disabled={
+            !tracks.some(
+              (track) => track.status === 'preparing',
+            )
+          }
         >
           Cancel preparation
         </button>
@@ -295,6 +350,12 @@ export function AudioQueuePage() {
 
       <p role="status">{message}</p>
 
+      <AudioVisualizer
+        analyser={analyser}
+        isPlaying={playingId !== null}
+        bins={frequencyBins}
+      />
+
       {tracks.length === 0 ? (
         <p>No tracks added.</p>
       ) : (
@@ -306,14 +367,18 @@ export function AudioQueuePage() {
 
                 <span>
                   {statusLabels[track.status]}
+
                   {track.duration !== undefined
                     ? ` · ${formatDuration(track.duration)}`
                     : ''}
+
                   {playingId === track.id ? ' · Playing' : ''}
                 </span>
 
                 {track.error && (
-                  <span className="audio-error">{track.error}</span>
+                  <span className="audio-error">
+                    {track.error}
+                  </span>
                 )}
               </div>
 
@@ -322,7 +387,9 @@ export function AudioQueuePage() {
                   type="button"
                   aria-label={`Cancel ${track.name}`}
                   onClick={() => {
-                    sessionRef.current?.controllers.get(track.id)?.abort()
+                    sessionRef.current?.controllers
+                      .get(track.id)
+                      ?.abort()
                   }}
                 >
                   Cancel
@@ -338,7 +405,9 @@ export function AudioQueuePage() {
                     void playTrack(track.id)
                   }}
                 >
-                  {playingId === track.id ? 'Restart' : 'Play'}
+                  {playingId === track.id
+                    ? 'Restart'
+                    : 'Play'}
                 </button>
               )}
             </li>
